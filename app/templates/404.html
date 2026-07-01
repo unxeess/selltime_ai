@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block page_title %}Страница не найдена{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="error-content">
+        <div class="error-code">404</div>
+        <h1 class="error-title">Страница не найдена</h1>
+        <p class="error-text">Извините, запрошенная страница не существует или была перемещена.</p>
+        <div class="error-actions">
+            <a href="/" class="btn btn-primary">Вернуться на главную</a>
+            <a href="/predict" class="btn btn-secondary">Перейти к прогнозу</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.error-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    padding: 20px;
+}
+
+.error-content {
+    text-align: center;
+    max-width: 500px;
+}
+
+.error-code {
+    font-size: 120px;
+    font-weight: 900;
+    color: #3b82f6;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    margin-bottom: 16px;
+}
+
+.error-title {
+    font-size: 32px;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.error-text {
+    color: #94a3b8;
+    font-size: 16px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.error-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+html[data-theme="light"] .error-code {
+    color: #2563eb;
+}
+</style>
+{% endblock %}

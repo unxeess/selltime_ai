@@ -1,0 +1,1 @@
+console.log('SellTime AI app.js loaded');

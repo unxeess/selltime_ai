@@ -1,0 +1,1087 @@
+{% extends "base.html" %}
+{% block page_title %}Сценарии цены{% endblock %}
+{% block content %}
+
+<div class="scenario-v2">
+    <section class="sv2-hero">
+        <div>
+            <div class="sv2-eyebrow">Сценарии цены</div>
+            <p>Заполните карточку объявления и укажите варианты цены. Система покажет, как изменится срок продажи.</p>
+        </div>
+        <div class="sv2-actions">
+            <button class="sv2-btn sv2-btn-soft" type="button" data-example="phone">Пример телефона</button>
+            <button class="sv2-btn sv2-btn-soft" type="button" data-example="flat">Пример квартиры</button>
+            <button class="sv2-btn sv2-btn-light" type="button" id="clear-form-btn">Очистить</button>
+        </div>
+    </section>
+
+    <div class="sv2-grid">
+        <form method="post" action="/scenario" class="sv2-card sv2-form" id="scenario-form">
+            {% if csrf_token %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {% endif %}
+
+            {% if error_message %}
+            <div class="sv2-alert">
+                <strong>Ошибка ввода:</strong> {{ error_message }}
+            </div>
+            {% endif %}
+
+            <div class="sv2-progress">
+                <div class="sv2-progress-top">
+                    <span>Готовность карточки</span>
+                    <strong id="sv2-progress-text">0%</strong>
+                </div>
+                <div class="sv2-progress-track">
+                    <span id="sv2-progress-line"></span>
+                </div>
+            </div>
+
+            <section class="sv2-section">
+                <div class="sv2-section-head">
+                    <div class="sv2-step">1</div>
+                    <div>
+                        <h2>Объявление и цены</h2>
+                        <p>Заполните карточку и задайте варианты цены для сравнения.</p>
+                    </div>
+                </div>
+
+                <div class="sv2-field">
+                    <span>Заголовок <span class="required">*</span></span>
+                    <input id="title" name="title" value="{{ form.title or '' }}" placeholder="Например: iPhone 13 128 ГБ, полный комплект">
+                    <small>Укажите модель, характеристики и главное преимущество.</small>
+                </div>
+
+                <div class="sv2-field">
+                    <span>Описание</span>
+                    <textarea id="description" name="description" placeholder="Опишите состояние, комплектацию, дефекты и условия продажи">{{ form.description or '' }}</textarea>
+                    <small>Описание помогает модели понять качество объявления.</small>
+                </div>
+
+                <div class="sv2-row">
+                    <div class="sv2-field">
+                        <span>Цена, ₽ <span class="required">*</span></span>
+                        <input id="price" name="price" type="number" step="0.01" value="{{ form.price or '' }}" placeholder="52000">
+                    </div>
+                    <div class="sv2-field">
+                        <span>Тип продавца <span class="required">*</span></span>
+                        <input id="user_type" name="user_type" list="user_types_list" value="{{ form.user_type or '' }}" placeholder="Частное лицо">
+                        <datalist id="user_types_list">
+                            {% for item in refs.user_types %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="sv2-field">
+                    <span>Сценарные цены, ₽</span>
+                    <input id="scenario_prices" name="scenario_prices" value="{{ form.scenario_prices or '35000,40000,45000,50000' }}" placeholder="45000, 50000, 55000">
+                    <small>Введите несколько вариантов через запятую. Кнопки ниже помогут заполнить.</small>
+                </div>
+
+                <div class="sv2-price-tools">
+                    <div class="sv2-price-actions">
+                        <button class="sv2-btn sv2-btn-light" type="button" id="make-soft-prices">±10% от цены</button>
+                        <button class="sv2-btn sv2-btn-light" type="button" id="make-wide-prices">Агрессивно / рынок / премиум</button>
+                        <button class="sv2-btn sv2-btn-light" type="button" id="add-current-price">Добавить текущую</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="sv2-section">
+                <div class="sv2-section-head">
+                    <div class="sv2-step">2</div>
+                    <div>
+                        <h2>Категория и локация</h2>
+                        <p>Используются для сравнения объявления с рынком.</p>
+                    </div>
+                </div>
+
+                <div class="sv2-row">
+                    <div class="sv2-field">
+                        <span>Родительская категория <span class="required">*</span></span>
+                        <input id="parent_category_name" name="parent_category_name" list="parent_categories_list" value="{{ form.parent_category_name or '' }}" placeholder="Выберите категорию">
+                        <datalist id="parent_categories_list">
+                            {% for item in refs.parent_categories %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="sv2-field">
+                        <span>Категория <span class="required">*</span></span>
+                        <input id="category_name" name="category_name" list="categories_list" value="{{ form.category_name or '' }}" placeholder="Выберите подкатегорию">
+                        <datalist id="categories_list">
+                            {% for item in refs.categories %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="sv2-row">
+                    <div class="sv2-field">
+                        <span>Регион <span class="required">*</span></span>
+                        <input id="region" name="region" list="regions_list" value="{{ form.region or '' }}" placeholder="Выберите регион">
+                        <datalist id="regions_list">
+                            {% for item in refs.regions %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="sv2-field">
+                        <span>Город <span class="required">*</span></span>
+                        <input id="city" name="city" list="cities_list" value="{{ form.city or '' }}" placeholder="Выберите город">
+                        <datalist id="cities_list">
+                            {% for item in refs.cities %}
+                            <option value="{{ item }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+            </section>
+
+            <section class="sv2-section">
+                <div class="sv2-section-head">
+                    <div class="sv2-step">3</div>
+                    <div>
+                        <h2>Характеристики</h2>
+                        <p>Дополнительные параметры для более точного прогноза.</p>
+                    </div>
+                </div>
+
+                <div class="sv2-row">
+                    <div class="sv2-field">
+                        <span>Бренд / производитель</span>
+                        <input id="brand" name="brand" placeholder="Apple, Samsung, Lenovo" value="{{ form.brand or '' }}">
+                    </div>
+                    <div class="sv2-field">
+                        <span>Модель</span>
+                        <input id="model_name" name="model_name" placeholder="iPhone 13, Galaxy S22" value="{{ form.model_name or '' }}">
+                    </div>
+                </div>
+
+                <div class="sv2-row">
+                    <div class="sv2-field">
+                        <span>Состояние</span>
+                        <input id="condition" name="condition" placeholder="Отличное состояние" value="{{ form.condition or '' }}">
+                    </div>
+                    <div class="sv2-field">
+                        <span>Комплектация</span>
+                        <input id="completeness" name="completeness" placeholder="Коробка, чек, зарядка" value="{{ form.completeness or '' }}">
+                    </div>
+                </div>
+
+                <div class="sv2-field">
+                    <span>Дефекты / особенности</span>
+                    <input id="defects" name="defects" placeholder="Без дефектов / есть царапины / требуется ремонт" value="{{ form.defects or '' }}">
+                </div>
+            </section>
+
+            <details class="sv2-advanced">
+                <summary>Дополнительные параметры</summary>
+                <div class="sv2-row" style="margin-top: 12px;">
+                    <div class="sv2-field">
+                        <span>Порядковый номер</span>
+                        <input id="item_seq_number" name="item_seq_number" type="number" step="0.01" value="{{ form.item_seq_number or '' }}" placeholder="0">
+                    </div>
+                    <div class="sv2-field">
+                        <span>Фото объявления</span>
+                        <label class="sv2-toggle">
+                            <input type="checkbox" id="image_checkbox">
+                            <span>Фото добавлено</span>
+                        </label>
+                        <input type="hidden" id="image" name="image" value="{{ form.image or '' }}">
+                    </div>
+                </div>
+            </details>
+
+            <div class="sv2-submit">
+                <button class="sv2-btn sv2-btn-primary" type="submit">Построить сценарии</button>
+                <button class="sv2-btn sv2-btn-light" type="button" id="generate-title-btn">Собрать заголовок</button>
+                <button class="sv2-btn sv2-btn-light" type="button" id="generate-description-btn">Собрать описание</button>
+            </div>
+        </form>
+
+        <aside class="sv2-side">
+            <div class="sv2-card sv2-quality sv2-sticky">
+                <div class="sv2-quality-top">
+                    <div>
+                        <div class="sv2-quality-label">Качество карточки</div>
+                        <strong class="sv2-quality-status" id="quality-status">Нужно заполнить</strong>
+                    </div>
+                    <div class="sv2-circle" id="quality-circle">0%</div>
+                </div>
+
+                <div class="sv2-progress-track">
+                    <span id="quality-line"></span>
+                </div>
+
+                <div class="sv2-pills">
+                    <span class="sv2-pill" id="ready-chip">Черновик</span>
+                    <span class="sv2-pill" id="quality-chip">Low</span>
+                </div>
+
+                <h3>Что улучшить</h3>
+                <ul class="sv2-hints" id="live-hints">
+                    <li>Укажите цену, категорию и город.</li>
+                    <li>Добавьте описание состояния и комплектации.</li>
+                    <li>Отметьте наличие фото.</li>
+                </ul>
+            </div>
+
+            {% if result %}
+            <div class="sv2-card sv2-result">
+                <div class="sv2-mini-label">Базовый прогноз</div>
+
+                <div class="sv2-result-main">
+                    <div>
+                        <div class="sv2-days">{{ result.base_prediction.predicted_days }}</div>
+                        <div class="sv2-unit">дней при текущей цене</div>
+                    </div>
+                    <span class="sv2-speed {{ result.base_prediction.speed_class }}">{{ result.base_prediction.speed_class }}</span>
+                </div>
+
+                {% if result.base_prediction.market_median_price %}
+                <div class="sv2-best" style="background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.28); color: #bfdbfe;">
+                    Рыночная цена: {{ "{:,.0f}".format(result.base_prediction.market_median_price).replace(",", " ") }} ₽
+                </div>
+                {% endif %}
+
+                {% if result.best_scenario %}
+                <div class="sv2-best">
+                    Лучший сценарий: цена {{ result.best_scenario.price }} ₽, прогноз {{ result.best_scenario.predicted_days }} дней.
+                </div>
+                {% endif %}
+
+                {% if result.scenario_recommendation %}
+                <p style="color:#cbd5e1; line-height:1.5; margin-top:14px;">
+                    {{ result.scenario_recommendation }}
+                </p>
+                {% endif %}
+
+                <div class="sv2-table-wrap">
+                    <table class="sv2-table">
+                        <thead>
+                            <tr>
+                                <th>Цена</th>
+                                <th>Прогноз</th>
+                                <th>Класс</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for row in result.scenarios %}
+                        <tr>
+                            <td>{{ row.price }} ₽</td>
+                            <td>{{ row.predicted_days }} дней</td>
+                            <td><span class="sv2-speed {{ row.speed_class }}">{{ row.speed_class }}</span></td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+
+<style>
+.scenario-v2 {
+    max-width: 1380px;
+    margin: 0 auto;
+    color: #f8fafc;
+}
+.scenario-v2 * {
+    box-sizing: border-box;
+}
+.sv2-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+    padding: 24px;
+    border-radius: 22px;
+    background: rgba(30, 41, 59, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+}
+.sv2-eyebrow {
+    color: #60a5fa;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+}
+.sv2-hero h1 {
+    margin: 0 0 8px;
+    font-size: 34px;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+}
+.sv2-hero p {
+    max-width: 780px;
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 15px;
+    line-height: 1.55;
+}
+.sv2-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.sv2-btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.16s ease;
+    white-space: nowrap;
+}
+.sv2-btn:hover {
+    transform: translateY(-1px);
+}
+.sv2-btn-primary {
+    background: #3b82f6;
+    color: white;
+}
+.sv2-btn-soft {
+    background: rgba(96, 165, 250, 0.16);
+    color: #bfdbfe;
+    border: 1px solid rgba(147, 197, 253, 0.25);
+}
+.sv2-btn-light {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e5e7eb;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.sv2-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 18px;
+    align-items: start;
+}
+.sv2-card {
+    border-radius: 22px;
+    background: rgba(30, 41, 59, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+}
+.sv2-form {
+    overflow: hidden;
+}
+.sv2-progress {
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.36);
+}
+.sv2-progress-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 9px;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 800;
+}
+.sv2-progress-track {
+    height: 9px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.18);
+}
+.sv2-progress-track span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f59e0b, #3b82f6, #22c55e);
+    transition: width 0.18s ease;
+}
+.sv2-section {
+    padding: 20px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+.sv2-section:last-of-type {
+    border-bottom: 0;
+}
+.sv2-section-head {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+.sv2-step {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #3b82f6;
+    color: white;
+    font-weight: 900;
+    flex: 0 0 auto;
+}
+.sv2-section h2 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    line-height: 1.15;
+}
+.sv2-section p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.sv2-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.sv2-field {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 12px;
+}
+.sv2-field span {
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 800;
+}
+.sv2-field small {
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.35;
+}
+.sv2-field input,
+.sv2-field textarea,
+.sv2-field select {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: rgba(15, 23, 42, 0.62);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+}
+.sv2-field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+.sv2-field input:focus,
+.sv2-field textarea:focus,
+.sv2-field select:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18);
+}
+.sv2-field input::placeholder,
+.sv2-field textarea::placeholder {
+    color: #64748b;
+}
+.sv2-price-tools {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.34);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    margin-top: 4px;
+}
+.sv2-price-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sv2-advanced {
+    margin: 0 20px 20px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.35);
+}
+.sv2-advanced summary {
+    cursor: pointer;
+    font-weight: 900;
+    color: #dbeafe;
+}
+.sv2-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.52);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    color: #e5e7eb;
+    font-weight: 800;
+    cursor: pointer;
+}
+.sv2-toggle input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #3b82f6;
+    cursor: pointer;
+}
+.sv2-submit {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(148, 163, 184, 0.20);
+}
+.sv2-side {
+    display: grid;
+    gap: 18px;
+    position: sticky;
+    top: 20px;
+    align-self: start;
+}
+.sv2-quality {
+    padding: 20px;
+    flex-shrink: 0;
+}
+.sv2-quality-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 15px;
+}
+.sv2-quality-label {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 5px;
+}
+.sv2-quality-status {
+    display: block;
+    font-size: 19px;
+    font-weight: 900;
+}
+.sv2-circle {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(37, 99, 235, 0.14);
+    border: 7px solid rgba(96, 165, 250, 0.32);
+    color: #bfdbfe;
+    font-weight: 900;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+.sv2-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0 16px;
+}
+.sv2-pill {
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.52);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 900;
+}
+.sv2-side h3 {
+    margin: 16px 0 8px;
+    font-size: 15px;
+}
+.sv2-hints {
+    margin: 0;
+    padding-left: 18px;
+    color: #cbd5e1;
+    line-height: 1.6;
+    font-size: 13px;
+}
+.sv2-result {
+    padding: 20px;
+    border-color: rgba(96, 165, 250, 0.35);
+    background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.18), transparent 34%), rgba(30, 41, 59, 0.86);
+    flex-shrink: 0;
+}
+.sv2-mini-label {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.sv2-result-main {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    align-items: flex-start;
+    margin-top: 10px;
+}
+.sv2-days {
+    font-size: 54px;
+    line-height: 0.95;
+    font-weight: 950;
+    letter-spacing: -0.07em;
+}
+.sv2-unit {
+    margin-top: 6px;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 800;
+}
+.sv2-speed {
+    padding: 8px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+.sv2-speed.fast {
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.22);
+}
+.sv2-speed.medium {
+    background: rgba(59, 130, 246, 0.16);
+    color: #bfdbfe;
+    border: 1px solid rgba(59, 130, 246, 0.22);
+}
+.sv2-speed.slow {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fecaca;
+    border: 1px solid rgba(239, 68, 68, 0.22);
+}
+.sv2-best {
+    margin-top: 16px;
+    padding: 13px;
+    border-radius: 16px;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.24);
+    color: #bbf7d0;
+    font-weight: 800;
+    line-height: 1.45;
+}
+.sv2-table-wrap {
+    margin-top: 16px;
+    overflow-x: auto;
+    border-radius: 16px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.sv2-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.sv2-table th,
+.sv2-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    text-align: left;
+}
+.sv2-table th {
+    color: #93c5fd;
+    background: rgba(15, 23, 42, 0.45);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.sv2-table tr:last-child td {
+    border-bottom: 0;
+}
+.sv2-alert {
+    margin: 16px 20px 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #fecaca;
+}
+.required {
+    color: #f87171;
+}
+html[data-theme="light"] .scenario-v2 {
+    color: #0f172a;
+}
+html[data-theme="light"] .sv2-hero,
+html[data-theme="light"] .sv2-card {
+    background: #ffffff !important;
+    border-color: #d9e2ef !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08) !important;
+}
+html[data-theme="light"] .sv2-hero p,
+html[data-theme="light"] .sv2-section p,
+html[data-theme="light"] .sv2-field small {
+    color: #64748b !important;
+}
+html[data-theme="light"] .sv2-eyebrow {
+    color: #2563eb !important;
+}
+html[data-theme="light"] .sv2-field span {
+    color: #334155 !important;
+}
+html[data-theme="light"] .sv2-field input,
+html[data-theme="light"] .sv2-field textarea {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+html[data-theme="light"] .sv2-progress {
+    background: #f8fafc !important;
+    border-color: #d9e2ef !important;
+}
+html[data-theme="light"] .sv2-progress-top {
+    color: #334155 !important;
+}
+html[data-theme="light"] .sv2-section {
+    border-color: #d9e2ef !important;
+}
+html[data-theme="light"] .sv2-advanced {
+    background: #f8fafc !important;
+    border-color: #d9e2ef !important;
+}
+html[data-theme="light"] .sv2-advanced summary {
+    color: #334155 !important;
+}
+html[data-theme="light"] .sv2-submit {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-color: #d9e2ef !important;
+}
+html[data-theme="light"] .sv2-btn-light {
+    background: rgba(0, 0, 0, 0.05) !important;
+    color: #334155 !important;
+    border-color: #d9e2ef !important;
+}
+html[data-theme="light"] .sv2-quality {
+    background: #ffffff !important;
+}
+html[data-theme="light"] .sv2-quality-label {
+    color: #64748b !important;
+}
+html[data-theme="light"] .sv2-quality-status {
+    color: #0f172a !important;
+}
+html[data-theme="light"] .sv2-circle {
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+    color: #1d4ed8 !important;
+}
+html[data-theme="light"] .sv2-pill {
+    background: #f8fafc !important;
+    color: #334155 !important;
+    border-color: #cbd5e1 !important;
+}
+html[data-theme="light"] .sv2-hints {
+    color: #334155 !important;
+}
+html[data-theme="light"] .sv2-result {
+    background: #ffffff !important;
+    border-color: #bfdbfe !important;
+}
+html[data-theme="light"] .sv2-days,
+html[data-theme="light"] .sv2-unit {
+    color: #0f172a !important;
+}
+html[data-theme="light"] .sv2-best {
+    background: #dcfce7 !important;
+    border-color: #86efac !important;
+    color: #166534 !important;
+}
+@media (max-width: 1150px) {
+    .sv2-grid {
+        grid-template-columns: 1fr;
+    }
+    .sv2-side {
+        position: static;
+        max-height: none;
+        overflow-y: visible;
+    }
+}
+@media (max-width: 820px) {
+    .sv2-hero {
+        flex-direction: column;
+    }
+    .sv2-row {
+        grid-template-columns: 1fr;
+    }
+    .sv2-hero h1 {
+        font-size: 28px;
+    }
+    .sv2-days {
+        font-size: 44px;
+    }
+}
+</style>
+
+<script>
+const CATEGORY_MAP = {{ refs.category_map | tojson }};
+const CITY_MAP = {{ refs.city_map | tojson }};
+const ALL_CATEGORIES = {{ refs.categories | tojson }};
+const ALL_CITIES = {{ refs.cities | tojson }};
+
+function byId(id) {
+    return document.getElementById(id);
+}
+
+function val(id) {
+    return (byId(id)?.value || '').trim();
+}
+
+function setVal(id, value) {
+    const el = byId(id);
+    if (el) el.value = value;
+}
+
+function fillDatalist(id, values) {
+    const dl = byId(id);
+    if (!dl) return;
+    dl.innerHTML = '';
+    (values || []).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        dl.appendChild(opt);
+    });
+}
+
+function updateDependentLists() {
+    const parent = val('parent_category_name');
+    const region = val('region');
+    fillDatalist('categories_list', parent && CATEGORY_MAP[parent] ? CATEGORY_MAP[parent] : ALL_CATEGORIES);
+    fillDatalist('cities_list', region && CITY_MAP[region] ? CITY_MAP[region] : ALL_CITIES);
+}
+
+function syncImage() {
+    const checkbox = byId('image_checkbox');
+    const hidden = byId('image');
+    if (checkbox && hidden) {
+        hidden.value = checkbox.checked ? 'has_image' : '';
+    }
+}
+
+function fillExample(type) {
+    if (type === 'phone') {
+        setVal('title', 'iPhone 6 16GB');
+        setVal('description', 'Продаю iPhone 6 16GB серебристый. Телефон в отличном состоянии, всегда использовался в чехле. Аккумулятор держит заряд正常. Полный комплект: коробка, зарядка, кабель. Без царапин и сколов.');
+        setVal('price', '25000');
+        setVal('user_type', 'Частное лицо');
+        setVal('parent_category_name', 'Личные вещи');
+        setVal('category_name', 'Телефоны');
+        setVal('region', 'Москва');
+        setVal('city', 'Москва');
+        setVal('brand', 'Apple');
+        setVal('model_name', 'iPhone 6 16GB');
+        setVal('condition', 'Отличное');
+        setVal('completeness', 'Коробка зарядка');
+        setVal('defects', 'Без дефектов');
+        setVal('scenario_prices', '20000,22000,25000,28000,30000');
+        const cb = byId('image_checkbox');
+        if (cb) cb.checked = true;
+        byId('image').value = 'has_image';
+    }
+    if (type === 'flat') {
+        setVal('title', '2-комнатная квартира 54 м²');
+        setVal('description', 'Продается 2-к квартира 54 м² на 7 этаже 17-этажного дома. Евроремонт, застекленная лоджия, металлопластиковые окна. Рядом метро, магазины, школа. Свободная продажа.');
+        setVal('price', '7800000');
+        setVal('user_type', 'Частное лицо');
+        setVal('parent_category_name', 'Недвижимость');
+        setVal('category_name', 'Квартиры');
+        setVal('region', 'Москва');
+        setVal('city', 'Москва');
+        setVal('brand', '');
+        setVal('model_name', '2-к, 54 м², 7/17');
+        setVal('condition', 'Евроремонт');
+        setVal('completeness', 'Лоджия, мебель, техника');
+        setVal('defects', 'Без обременений');
+        setVal('scenario_prices', '7000000,7400000,7800000,8200000,8600000');
+        const cb = byId('image_checkbox');
+        if (cb) cb.checked = true;
+        byId('image').value = 'has_image';
+    }
+    updateDependentLists();
+    syncImage();
+    liveQuality();
+}
+
+function makePriceList(multiplierList) {
+    const price = parseFloat(val('price') || '0');
+    if (!price || price <= 0) return;
+    const values = multiplierList.map(mult => Math.round(price * mult));
+    setVal('scenario_prices', values.join(','));
+    liveQuality();
+}
+
+function addCurrentPrice() {
+    const price = parseFloat(val('price') || '0');
+    if (!price || price <= 0) return;
+    const raw = val('scenario_prices');
+    const parts = raw.split(',').map(x => x.trim()).filter(Boolean);
+    parts.push(String(Math.round(price)));
+    const unique = Array.from(new Set(parts));
+    setVal('scenario_prices', unique.join(','));
+    liveQuality();
+}
+
+function generateTitle() {
+    const brand = val('brand');
+    const model = val('model_name');
+    const condition = val('condition');
+    const category = val('category_name');
+    let title = [brand, model].filter(Boolean).join(' ');
+    if (!title && category) { title = category; }
+    if (condition) { title += title ? ', ' + condition : condition; }
+    if (title) { setVal('title', title.slice(0, 100)); }
+    liveQuality();
+}
+
+function generateDescription() {
+    const brand = val('brand');
+    const model = val('model_name');
+    const condition = val('condition');
+    const completeness = val('completeness');
+    const defects = val('defects');
+    const parts = [];
+    if (brand || model) { parts.push('Модель: ' + [brand, model].filter(Boolean).join(' ')); }
+    if (condition) { parts.push('Состояние: ' + condition); }
+    if (completeness) { parts.push('Комплектация: ' + completeness); }
+    if (defects) { parts.push('Особенности: ' + defects); }
+    const desc = parts.join('. ') + (parts.length ? '.' : '');
+    if (desc) { setVal('description', desc); }
+    liveQuality();
+}
+
+function liveQuality() {
+    syncImage();
+
+    const title = val('title');
+    const description = val('description');
+    const price = parseFloat(val('price') || '0');
+    const scenarioPrices = val('scenario_prices');
+
+    const required = [
+        val('category_name'),
+        val('parent_category_name'),
+        val('region'),
+        val('city'),
+        val('user_type')
+    ];
+
+    const details = [
+        val('brand'),
+        val('model_name'),
+        val('condition'),
+        val('completeness'),
+        val('defects')
+    ].filter(Boolean);
+
+    const hasImage = val('image') !== '';
+
+    let score = 0;
+    const hints = [];
+
+    if (title.length >= 12) score += 15;
+    else hints.push('Сделайте заголовок конкретнее.');
+
+    if (description.length >= 90) score += 20;
+    else hints.push('Добавьте описание состояния, комплектации и дефектов.');
+
+    if (price > 0) score += 15;
+    else hints.push('Укажите цену.');
+
+    if (scenarioPrices.split(',').map(x => x.trim()).filter(Boolean).length >= 2) score += 10;
+    else hints.push('Укажите минимум две сценарные цены.');
+
+    const filledReq = required.filter(Boolean).length;
+    score += filledReq * 5;
+    if (filledReq < 5) { hints.push('Заполните категорию, регион, город и тип продавца.'); }
+
+    score += Math.min(details.length * 5, 15);
+    if (details.length < 2) { hints.push('Добавьте характеристики объявления.'); }
+
+    if (hasImage) score += 5;
+    else hints.push('Отметьте наличие фото.');
+
+    score = Math.min(100, score);
+    const ready = score >= 75;
+    const qclass = score >= 80 ? 'High' : score >= 55 ? 'Medium' : 'Low';
+
+    byId('sv2-progress-text').textContent = `${score}%`;
+    byId('sv2-progress-line').style.width = `${score}%`;
+    byId('quality-circle').textContent = `${score}%`;
+    byId('quality-line').style.width = `${score}%`;
+    byId('quality-status').textContent = ready ? 'Готово к анализу' : 'Нужно доработать';
+    byId('ready-chip').textContent = ready ? 'Готово' : 'Черновик';
+    byId('quality-chip').textContent = qclass;
+
+    byId('live-hints').innerHTML = hints.length
+        ? hints.map(x => `<li>${x}</li>`).join('')
+        : '<li>Карточка заполнена хорошо, можно строить сценарии.</li>';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateDependentLists();
+
+    if (val('image')) {
+        const img = byId('image_checkbox');
+        if (img) img.checked = true;
+    }
+
+    liveQuality();
+
+    document.querySelectorAll('[data-example]').forEach(btn => {
+        btn.addEventListener('click', () => fillExample(btn.dataset.example));
+    });
+
+    byId('generate-title-btn')?.addEventListener('click', generateTitle);
+    byId('generate-description-btn')?.addEventListener('click', generateDescription);
+
+    byId('make-soft-prices')?.addEventListener('click', () => makePriceList([0.9, 0.95, 1, 1.05, 1.1]));
+    byId('make-wide-prices')?.addEventListener('click', () => makePriceList([0.8, 0.9, 1, 1.1, 1.2]));
+    byId('add-current-price')?.addEventListener('click', addCurrentPrice);
+
+    byId('clear-form-btn')?.addEventListener('click', () => {
+        byId('scenario-form').reset();
+        setVal('image', '');
+        const cb = byId('image_checkbox');
+        if (cb) cb.checked = false;
+        updateDependentLists();
+        liveQuality();
+    });
+
+    [
+        'parent_category_name', 'region', 'title', 'description', 'price',
+        'scenario_prices', 'category_name', 'city', 'user_type', 'image_checkbox',
+        'brand', 'model_name', 'condition', 'completeness', 'defects',
+        'item_seq_number'
+    ].forEach(id => {
+        byId(id)?.addEventListener('input', () => {
+            if (id === 'parent_category_name' || id === 'region') updateDependentLists();
+            liveQuality();
+        });
+        byId(id)?.addEventListener('change', () => {
+            if (id === 'image_checkbox') syncImage();
+            liveQuality();
+        });
+    });
+});
+</script>
+
+{% endblock %}

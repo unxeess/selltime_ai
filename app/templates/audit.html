@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+
+{% block page_title %}Журнал операций{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="muted">Список ключевых действий и системных событий.</p>
+    </div>
+    <div class="chips">
+        <span class="chip">Всего записей: {{ audit_count }}</span>
+    </div>
+</div>
+
+<div class="card">
+    {% if audit_count > 0 %}
+    <div class="table-wrap">
+        <table class="audit-table">
+            <thead>
+                <tr>
+                    <th class="col-id">ID</th>
+                    <th class="col-event">Событие</th>
+                    <th class="col-entity">Сущность</th>
+                    <th class="col-entity-id">ID</th>
+                    <th class="col-status">Статус</th>
+                    <th class="col-message">Сообщение</th>
+                    <th class="col-date">Дата</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in audit_items %}
+                <tr>
+                    <td class="col-id">{{ row.id }}</td>
+                    <td class="col-event">
+                        <span class="event-tag">{{ row.event_type }}</span>
+                    </td>
+                    <td class="col-entity">{{ row.entity_type }}</td>
+                    <td class="col-entity-id">{{ row.entity_id or '—' }}</td>
+                    <td class="col-status">
+                        <span class="status-tag {{ row.status }}">
+                            {{ row.status }}
+                        </span>
+                    </td>
+                    <td class="col-message">{{ row.message or '—' }}</td>
+                    <td class="col-date">{{ row.created_at }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">Журнал пока пустой</div>
+        <div class="empty-text">После запуска обучения, batch-обработки и других действий здесь появятся события.</div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.audit-table thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.35);
+    border-bottom: 2px solid rgba(148, 163, 184, 0.12);
+    white-space: nowrap;
+}
+
+.audit-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    vertical-align: middle;
+    color: #e2e8f0;
+}
+
+.audit-table tbody tr:hover td {
+    background: rgba(59, 130, 246, 0.04);
+}
+
+.audit-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.col-id {
+    width: 50px;
+    color: #64748b;
+    font-weight: 600;
+    text-align: center;
+}
+
+.col-event {
+    width: 140px;
+}
+
+.col-entity {
+    width: 110px;
+    color: #94a3b8;
+}
+
+.col-entity-id {
+    width: 60px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+.col-status {
+    width: 100px;
+}
+
+.col-message {
+    min-width: 180px;
+    max-width: 300px;
+    color: #cbd5e1;
+    word-break: break-word;
+}
+
+.col-date {
+    width: 160px;
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.event-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.08);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    white-space: nowrap;
+}
+
+.status-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.status-tag.completed,
+.status-tag.success {
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.status-tag.pending,
+.status-tag.running {
+    background: rgba(250, 204, 21, 0.12);
+    color: #fde047;
+    border: 1px solid rgba(250, 204, 21, 0.2);
+}
+
+.status-tag.failed,
+.status-tag.error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.status-tag.info {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 48px 24px;
+}
+
+.empty-title {
+    font-weight: 900;
+    font-size: 22px;
+    margin-bottom: 8px;
+}
+
+.empty-text {
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+/* Light theme */
+html[data-theme="light"] .audit-table thead th {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #d9e2ef;
+}
+
+html[data-theme="light"] .audit-table tbody td {
+    color: #1e293b;
+    border-color: #e8edf5;
+}
+
+html[data-theme="light"] .audit-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+html[data-theme="light"] .event-tag {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #d9e2ef;
+}
+
+html[data-theme="light"] .col-message {
+    color: #334155;
+}
+
+html[data-theme="light"] .status-tag.completed,
+html[data-theme="light"] .status-tag.success {
+    background: rgba(34, 197, 94, 0.08);
+    color: #166534;
+    border-color: rgba(34, 197, 94, 0.15);
+}
+
+html[data-theme="light"] .status-tag.pending,
+html[data-theme="light"] .status-tag.running {
+    background: rgba(250, 204, 21, 0.08);
+    color: #854d0e;
+    border-color: rgba(250, 204, 21, 0.15);
+}
+
+html[data-theme="light"] .status-tag.failed,
+html[data-theme="light"] .status-tag.error {
+    background: rgba(239, 68, 68, 0.08);
+    color: #991b1b;
+    border-color: rgba(239, 68, 68, 0.15);
+}
+
+html[data-theme="light"] .status-tag.info {
+    background: rgba(59, 130, 246, 0.08);
+    color: #1e40af;
+    border-color: rgba(59, 130, 246, 0.15);
+}
+
+/* Responsive */
+@media (max-width: 820px) {
+    .audit-table thead th,
+    .audit-table tbody td {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .col-message {
+        min-width: 100px;
+        max-width: 120px;
+    }
+
+    .col-date {
+        width: 120px;
+        font-size: 11px;
+    }
+
+    .col-event {
+        width: 100px;
+    }
+
+    .col-entity {
+        width: 80px;
+    }
+}
+
+@media (max-width: 600px) {
+    .table-wrap {
+        border-radius: 8px;
+    }
+
+    .audit-table thead th,
+    .audit-table tbody td {
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+
+    .col-message {
+        min-width: 80px;
+        max-width: 100px;
+    }
+
+    .col-date {
+        width: 100px;
+        font-size: 10px;
+    }
+
+    .event-tag,
+    .status-tag {
+        padding: 2px 8px;
+        font-size: 9px;
+    }
+}
+</style>
+{% endblock %}

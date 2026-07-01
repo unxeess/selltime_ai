@@ -1,0 +1,567 @@
+{% extends "base.html" %}
+
+{% block page_title %}Проекты{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="muted">Рабочие пространства для клиентских наборов объявлений, batch-анализа и прогнозов.</p>
+    </div>
+</div>
+
+<div class="grid cards-2">
+    <div class="card form-card">
+        <h2>Создать новый проект</h2>
+        <form method="post" action="/projects">
+            <div class="form-group">
+                <label for="project-name">Название проекта</label>
+                <input type="text" id="project-name" name="name" placeholder="Введите название проекта" required>
+            </div>
+            <div class="form-group">
+                <label for="project-desc">Описание</label>
+                <textarea id="project-desc" name="description" rows="3" placeholder="Краткое описание проекта"></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">Создать проект</button>
+        </form>
+    </div>
+
+    <div class="card info-card">
+        <h2>Быстрый старт</h2>
+        <ul class="quick-start-list">
+            <li><span class="step-num">1</span> Создайте проект</li>
+            <li><span class="step-num">2</span> Импортируйте CSV с объявлениями</li>
+            <li><span class="step-num">3</span> Постройте прогнозы по портфелю</li>
+            <li><span class="step-num">4</span> Проверьте проблемные объявления</li>
+        </ul>
+    </div>
+</div>
+
+<div class="card projects-list">
+    <div class="projects-header">
+        <h2>Список проектов</h2>
+        <span class="projects-count">{{ project_items|length if project_items else 0 }}</span>
+    </div>
+
+    {% if project_items and project_items|length > 0 %}
+    <div class="table-wrap">
+        <table class="projects-table">
+            <thead>
+                <tr>
+                    <th class="col-id">ID</th>
+                    <th class="col-name">Название</th>
+                    <th class="col-desc">Описание</th>
+                    <th class="col-date">Дата</th>
+                    <th class="col-actions">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in project_items %}
+                <tr>
+                    <td class="col-id">{{ row.id }}</td>
+                    <td class="col-name">
+                        <span class="project-name">{{ row.name }}</span>
+                    </td>
+                    <td class="col-desc">{{ row.description or '—' }}</td>
+                    <td class="col-date">{{ row.created_at }}</td>
+                    <td class="col-actions">
+                        <a href="/projects/{{ row.id }}" class="btn-action btn-open">Открыть</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-title">Проектов пока нет</div>
+        <div class="empty-text">Создайте первый проект, чтобы начать портфельный анализ объявлений.</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card batch-jobs">
+    <h2>Batch-задания</h2>
+    {% if batch_jobs and batch_jobs|length > 0 %}
+    <div class="table-wrap">
+        <table class="batch-table">
+            <thead>
+                <tr>
+                    <th class="col-id">ID</th>
+                    <th class="col-file">Файл</th>
+                    <th class="col-status">Статус</th>
+                    <th class="col-rows">Строк</th>
+                    <th class="col-export">Экспорт</th>
+                    <th class="col-date">Дата</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for job in batch_jobs %}
+                <tr>
+                    <td class="col-id">{{ job.id }}</td>
+                    <td class="col-file">{{ job.source_filename or '—' }}</td>
+                    <td class="col-status">
+                        <span class="status-tag {{ job.status }}">
+                            {{ job.status }}
+                        </span>
+                    </td>
+                    <td class="col-rows">{{ job.rows_processed or '—' }}</td>
+                    <td class="col-export">{{ job.export_path or '—' }}</td>
+                    <td class="col-date">{{ job.created_at }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-small">
+        <span>Batch-задания пока не запускались</span>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+/* Form card */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.4);
+    color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* Info card */
+.info-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.quick-start-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0 0;
+}
+
+.quick-start-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.quick-start-list li:last-child {
+    border-bottom: none;
+}
+
+.step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+/* Projects list */
+.projects-list {
+    margin-top: 18px;
+}
+
+.projects-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.projects-header h2 {
+    margin: 0;
+}
+
+.projects-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+/* Tables */
+.table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.projects-table,
+.batch-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.projects-table thead th,
+.batch-table thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.3);
+    border-bottom: 2px solid rgba(148, 163, 184, 0.1);
+    white-space: nowrap;
+}
+
+.projects-table tbody td,
+.batch-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    vertical-align: middle;
+    color: #e2e8f0;
+}
+
+.projects-table tbody tr:hover td,
+.batch-table tbody tr:hover td {
+    background: rgba(59, 130, 246, 0.04);
+}
+
+.projects-table tbody tr:last-child td,
+.batch-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.col-id {
+    width: 50px;
+    color: #64748b;
+    font-weight: 600;
+    text-align: center;
+}
+
+.col-name {
+    min-width: 150px;
+}
+
+.col-desc {
+    min-width: 180px;
+    max-width: 300px;
+    color: #94a3b8;
+    word-break: break-word;
+}
+
+.col-date {
+    min-width: 150px;
+    color: #94a3b8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.col-actions {
+    width: 100px;
+    text-align: center;
+}
+
+.col-file {
+    min-width: 120px;
+    color: #94a3b8;
+}
+
+.col-status {
+    width: 110px;
+}
+
+.col-rows {
+    width: 60px;
+    text-align: center;
+    color: #94a3b8;
+}
+
+.col-export {
+    min-width: 150px;
+    max-width: 200px;
+    color: #64748b;
+    font-size: 12px;
+    word-break: break-all;
+}
+
+.project-name {
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.btn-action {
+    display: inline-block;
+    padding: 5px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-open {
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.btn-open:hover {
+    background: rgba(59, 130, 246, 0.25);
+    color: #bfdbfe;
+    transform: translateY(-1px);
+}
+
+.status-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+.status-tag.completed,
+.status-tag.success {
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.status-tag.pending,
+.status-tag.running {
+    background: rgba(250, 204, 21, 0.12);
+    color: #fde047;
+    border: 1px solid rgba(250, 204, 21, 0.2);
+}
+
+.status-tag.failed,
+.status-tag.error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.status-tag.created {
+    background: rgba(148, 163, 184, 0.12);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+/* Empty states */
+.empty-state {
+    text-align: center;
+    padding: 48px 24px;
+}
+
+.empty-title {
+    font-weight: 900;
+    font-size: 22px;
+    margin-bottom: 8px;
+}
+
+.empty-text {
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+.empty-state-small {
+    text-align: center;
+    padding: 24px;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+/* Batch jobs card */
+.batch-jobs {
+    margin-top: 18px;
+}
+
+.batch-jobs h2 {
+    margin-bottom: 16px;
+}
+
+/* Light theme */
+html[data-theme="light"] .form-group label {
+    color: #334155;
+}
+
+html[data-theme="light"] .form-group input,
+html[data-theme="light"] .form-group textarea {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #d9e2ef;
+}
+
+html[data-theme="light"] .projects-table thead th,
+html[data-theme="light"] .batch-table thead th {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #d9e2ef;
+}
+
+html[data-theme="light"] .projects-table tbody td,
+html[data-theme="light"] .batch-table tbody td {
+    color: #1e293b;
+    border-color: #e8edf5;
+}
+
+html[data-theme="light"] .projects-table tbody tr:hover td,
+html[data-theme="light"] .batch-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+html[data-theme="light"] .project-name {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .col-desc {
+    color: #64748b;
+}
+
+html[data-theme="light"] .btn-open {
+    background: rgba(59, 130, 246, 0.08);
+    color: #2563eb;
+    border-color: rgba(59, 130, 246, 0.15);
+}
+
+html[data-theme="light"] .btn-open:hover {
+    background: rgba(59, 130, 246, 0.15);
+    color: #1d4ed8;
+}
+
+html[data-theme="light"] .quick-start-list li {
+    color: #1e293b;
+    border-color: #e8edf5;
+}
+
+html[data-theme="light"] .step-num {
+    background: rgba(59, 130, 246, 0.1);
+    color: #2563eb;
+}
+
+html[data-theme="light"] .projects-count {
+    background: rgba(59, 130, 246, 0.1);
+    color: #2563eb;
+}
+
+html[data-theme="light"] .status-tag.completed,
+html[data-theme="light"] .status-tag.success {
+    background: rgba(34, 197, 94, 0.08);
+    color: #166534;
+    border-color: rgba(34, 197, 94, 0.15);
+}
+
+html[data-theme="light"] .status-tag.pending,
+html[data-theme="light"] .status-tag.running {
+    background: rgba(250, 204, 21, 0.08);
+    color: #854d0e;
+    border-color: rgba(250, 204, 21, 0.15);
+}
+
+html[data-theme="light"] .status-tag.failed,
+html[data-theme="light"] .status-tag.error {
+    background: rgba(239, 68, 68, 0.08);
+    color: #991b1b;
+    border-color: rgba(239, 68, 68, 0.15);
+}
+
+html[data-theme="light"] .status-tag.created {
+    background: rgba(0, 0, 0, 0.05);
+    color: #64748b;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .grid.cards-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .projects-table thead th,
+    .projects-table tbody td,
+    .batch-table thead th,
+    .batch-table tbody td {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .col-desc {
+        min-width: 100px;
+        max-width: 120px;
+    }
+
+    .col-export {
+        min-width: 100px;
+        max-width: 120px;
+        font-size: 10px;
+    }
+
+    .col-date {
+        min-width: 110px;
+        font-size: 11px;
+    }
+
+    .projects-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .btn-action {
+        padding: 4px 12px;
+        font-size: 11px;
+    }
+
+    .quick-start-list li {
+        font-size: 13px;
+        padding: 8px 0;
+    }
+}
+</style>
+{% endblock %}

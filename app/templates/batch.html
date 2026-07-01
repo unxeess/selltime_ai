@@ -1,0 +1,468 @@
+{% extends "base.html" %}
+
+{% block page_title %}Пакетный CSV{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="muted">Загрузите CSV-файл с объявлениями и получите прогнозы для всех строк одновременно.</p>
+    </div>
+    <div class="chips">
+        <span class="chip">Поддерживается до 10 000 строк</span>
+        <span class="chip">CSV, Excel</span>
+    </div>
+</div>
+
+<div class="grid cards-2">
+    <div class="card form-card">
+        <h2>Загрузка пакета</h2>
+        <form method="post" action="/batch" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="csv-file">CSV файл</label>
+                <input type="file" id="csv-file" name="file" class="form-control" accept=".csv" required>
+                <small class="form-hint">Ожидается CSV с колонками: title, price, category_name, parent_category_name, region, city, user_type</small>
+            </div>
+            <button class="btn btn-primary" type="submit">Запустить пакетную обработку</button>
+        </form>
+    </div>
+
+    <div class="card result-card">
+        <h2>Результат обработки</h2>
+        {% if batch_result and batch_result.status == "error" %}
+            <div class="alert alert-error">
+                <strong>Ошибка:</strong> {{ batch_result.message }}
+            </div>
+        {% elif batch_result %}
+            <div class="result-stats">
+                <div class="result-stat">
+                    <span class="result-label">Обработано строк</span>
+                    <span class="result-value">{{ batch_result.rows_processed }}</span>
+                </div>
+                <div class="result-stat">
+                    <span class="result-label">Файл сохранен</span>
+                    <span class="result-value">✅</span>
+                </div>
+            </div>
+            <div class="result-path">
+                <span class="result-label">Путь к файлу:</span>
+                <code>{{ batch_result.export_path }}</code>
+            </div>
+            {% if batch_result.speed_class_distribution %}
+            <div class="result-distribution">
+                <span class="result-label">Распределение по скорости:</span>
+                <div class="distribution-chips">
+                    <span class="chip chip-fast">Быстрые: {{ batch_result.speed_class_distribution.fast|default(0) }}</span>
+                    <span class="chip chip-medium">Средние: {{ batch_result.speed_class_distribution.medium|default(0) }}</span>
+                    <span class="chip chip-slow">Долгие: {{ batch_result.speed_class_distribution.slow|default(0) }}</span>
+                </div>
+            </div>
+            {% endif %}
+            {% if batch_result.preview %}
+            <details class="result-details">
+                <summary>Превью результатов (первые 5 строк)</summary>
+                <div class="table-wrap">
+                    <table class="preview-table">
+                        <thead>
+                            <tr>
+                                <th>Заголовок</th>
+                                <th>Цена</th>
+                                <th>Категория</th>
+                                <th>Прогноз</th>
+                                <th>Класс</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in batch_result.preview %}
+                            <tr>
+                                <td>{{ row.title|truncate(30) or '—' }}</td>
+                                <td>{{ row.price or 0 }} ₽</td>
+                                <td>{{ row.category_name or '—' }}</td>
+                                <td>{{ row.predicted_days or '—' }}</td>
+                                <td>
+                                    <span class="speed-tag {{ row.speed_class }}">
+                                        {{ row.speed_class or '—' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <div class="empty-title">Нет результатов</div>
+                <div class="empty-text">Загрузите CSV-файл, чтобы получить пакетный прогноз.</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Form */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.4);
+    color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+}
+
+.form-control:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+}
+
+.form-control::file-selector-button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    margin-right: 12px;
+    transition: background 0.2s;
+}
+
+.form-control::file-selector-button:hover {
+    background: rgba(59, 130, 246, 0.25);
+}
+
+.form-hint {
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* Result card */
+.result-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.result-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.result-stat {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.3);
+    text-align: center;
+}
+
+.result-label {
+    display: block;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+
+.result-value {
+    display: block;
+    font-size: 24px;
+    font-weight: 900;
+    color: #f8fafc;
+}
+
+.result-path {
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.3);
+    margin-bottom: 12px;
+}
+
+.result-path code {
+    display: block;
+    margin-top: 4px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.3);
+    color: #93c5fd;
+    font-size: 12px;
+    word-break: break-all;
+    font-family: monospace;
+}
+
+.result-distribution {
+    margin-top: 12px;
+}
+
+.distribution-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.chip-fast {
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.chip-medium {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.chip-slow {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.chip {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.result-details {
+    margin-top: 14px;
+}
+
+.result-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #60a5fa;
+    padding: 8px 0;
+}
+
+.result-details summary:hover {
+    color: #93c5fd;
+}
+
+/* Preview table */
+.preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.preview-table thead th {
+    padding: 8px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.25);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.preview-table tbody td {
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.05);
+    vertical-align: middle;
+    color: #e2e8f0;
+}
+
+.preview-table tbody tr:hover td {
+    background: rgba(59, 130, 246, 0.04);
+}
+
+.preview-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.speed-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.speed-tag.fast {
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.speed-tag.medium {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.speed-tag.slow {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.alert-error {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+}
+
+.alert-error strong {
+    color: #fecaca;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 32px 20px;
+}
+
+.empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+}
+
+.empty-title {
+    font-weight: 900;
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.empty-text {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Light theme */
+html[data-theme="light"] .form-group label {
+    color: #334155;
+}
+
+html[data-theme="light"] .form-control {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #d9e2ef;
+}
+
+html[data-theme="light"] .form-control::file-selector-button {
+    background: rgba(59, 130, 246, 0.08);
+    color: #2563eb;
+}
+
+html[data-theme="light"] .form-control::file-selector-button:hover {
+    background: rgba(59, 130, 246, 0.15);
+}
+
+html[data-theme="light"] .result-stat {
+    background: #f1f5f9;
+}
+
+html[data-theme="light"] .result-value {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .result-path {
+    background: #f1f5f9;
+}
+
+html[data-theme="light"] .result-path code {
+    background: #e2e8f0;
+    color: #1e40af;
+}
+
+html[data-theme="light"] .preview-table tbody td {
+    color: #1e293b;
+}
+
+html[data-theme="light"] .preview-table thead th {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+html[data-theme="light"] .preview-table tbody tr:hover td {
+    background: #f8fafc;
+}
+
+html[data-theme="light"] .speed-tag.fast {
+    color: #166534;
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.15);
+}
+
+html[data-theme="light"] .speed-tag.medium {
+    color: #1e40af;
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.15);
+}
+
+html[data-theme="light"] .speed-tag.slow {
+    color: #991b1b;
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.15);
+}
+
+html[data-theme="light"] .chip-fast {
+    background: rgba(34, 197, 94, 0.08);
+    color: #166534;
+    border-color: rgba(34, 197, 94, 0.15);
+}
+
+html[data-theme="light"] .chip-medium {
+    background: rgba(59, 130, 246, 0.08);
+    color: #1e40af;
+    border-color: rgba(59, 130, 246, 0.15);
+}
+
+html[data-theme="light"] .chip-slow {
+    background: rgba(239, 68, 68, 0.08);
+    color: #991b1b;
+    border-color: rgba(239, 68, 68, 0.15);
+}
+
+@media (max-width: 768px) {
+    .grid.cards-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .result-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .distribution-chips {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .chip {
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}

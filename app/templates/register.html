@@ -1,0 +1,60 @@
+{% extends "base_login.html" %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h1 class="login-title">Регистрация</h1>
+            <p class="login-subtitle">Создайте аккаунт для работы с системой</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post" action="/register" class="login-form">
+            <div class="form-group">
+                <label for="username">Имя пользователя</label>
+                <input type="text" id="username" name="username" required
+                       placeholder="Введите имя пользователя"
+                       value="{{ username or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required
+                       placeholder="Введите email"
+                       value="{{ email or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label for="full_name">Полное имя (необязательно)</label>
+                <input type="text" id="full_name" name="full_name"
+                       placeholder="Введите полное имя"
+                       value="{{ full_name or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" required
+                       placeholder="Минимум 8 символов">
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Подтверждение пароля</label>
+                <input type="password" id="confirm_password" name="confirm_password" required
+                       placeholder="Повторите пароль">
+            </div>
+
+            <button type="submit" class="btn-login">Зарегистрироваться</button>
+        </form>
+
+        <div class="login-footer">
+            <p>Уже есть аккаунт? <a href="/login">Войти</a></p>
+            <p><a href="/" class="back-link">← Вернуться на главную</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

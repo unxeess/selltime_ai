@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title or 'SellTime AI' }}</title>
+    <script>
+    (function () {
+        const savedTheme = localStorage.getItem('selltime-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+    </script>
+    <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand-wrap">
+            <div class="brand">SellTime AI</div>
+            <div class="brand-subtitle">Прогноз времени продажи</div>
+        </div>
+        <div class="version-badge">v{{ version }}</div>
+
+        <button class="theme-toggle" type="button" id="theme-toggle">
+            <span id="theme-toggle-text">Светлая тема</span>
+        </button>
+
+        <nav class="nav">
+            <a href="/" data-nav="/">Главная</a>
+
+            <div class="nav-group-title">Прогнозирование</div>
+            <a href="/predict" data-nav="/predict">Прогнозирование</a>
+            <a href="/scenario" data-nav="/scenario">Сценарное прогнозирование</a>
+            <a href="/batch" data-nav="/batch">Пакетное прогнозирование</a>
+            <a href="/history" data-nav="/history">История прогнозов</a>
+
+            <div class="nav-group-title">Управление</div>
+            <a href="/projects" data-nav="/projects">Проекты</a>
+            <a href="/audit" data-nav="/audit">Журнал операций</a>
+
+            {% if user and user.is_admin %}
+            <div class="nav-group-title admin-section">Администрирование</div>
+            <a href="/admin/users" data-nav="/admin/users">Пользователи</a>
+            <a href="/admin/settings" data-nav="/admin/settings">Настройки</a>
+            {% endif %}
+
+            <div class="nav-group-title">Документация</div>
+            <a href="/docs" data-nav="/docs">Swagger API</a>
+        </nav>
+
+    </aside>
+
+    <main class="content">
+        <header class="top-header">
+            <div class="header-left">
+                <h1 class="page-title">{% block page_title %}{% block title %}SellTime AI{% endblock %}{% endblock %}</h1>
+            </div>
+            <div class="header-right">
+                {% if user %}
+                    <div class="user-profile">
+                        <a href="/profile" class="user-profile-link">
+                            <div class="user-avatar-small">{{ user.username[0]|upper }}</div>
+                            <span class="user-name-header">{{ user.full_name or user.username }}</span>
+                            {% if user.is_admin %}
+                                <span class="role-badge-header admin">Админ</span>
+                            {% endif %}
+                        </a>
+                        <a href="/logout" class="btn-header btn-logout">Выйти</a>
+                    </div>
+                {% else %}
+                    <div class="auth-buttons">
+                        <a href="/login" class="btn-header btn-login">Войти</a>
+                        <a href="/register" class="btn-header btn-register">Регистрация</a>
+                    </div>
+                {% endif %}
+            </div>
+        </header>
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<style>
+.content {
+    padding: 0 32px;
+}
+
+.top-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0 20px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    margin-bottom: 24px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+}
+
+.page-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.04em;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.user-profile-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 10px;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.user-profile-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.user-profile-link .user-name-header {
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.user-profile-link:hover .user-name-header {
+    color: #60a5fa;
+}
+
+.user-avatar-small {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    color: white;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.user-profile-link:hover .user-avatar-small {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+}
+
+.role-badge-header {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.role-badge-header.admin {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-header {
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-header:hover {
+    transform: translateY(-1px);
+}
+
+.btn-login {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.btn-login:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+.btn-register {
+    background: #3b82f6;
+    color: white;
+}
+
+.btn-register:hover {
+    background: #2563eb;
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.btn-logout {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.btn-logout:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fecaca;
+}
+
+html[data-theme="light"] .top-header {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .page-title {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .user-profile-link .user-name-header {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .user-profile-link:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="light"] .user-profile-link:hover .user-name-header {
+    color: #2563eb;
+}
+
+html[data-theme="light"] .btn-login {
+    background: rgba(0, 0, 0, 0.05);
+    color: #334155;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .btn-login:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 768px) {
+    .content {
+        padding: 0 16px;
+    }
+
+    .top-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .header-right {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .auth-buttons {
+        width: 100%;
+    }
+
+    .btn-header {
+        flex: 1;
+        text-align: center;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const path = window.location.pathname;
+    document.querySelectorAll('.nav a').forEach(a => {
+        const href = a.getAttribute('data-nav');
+        if ((href === '/' && path === '/') || (href !== '/' && path.startsWith(href))) {
+            a.classList.add('active');
+        }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeToggleText = document.getElementById('theme-toggle-text');
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('selltime-theme', theme);
+
+        if (theme === 'light') {
+            if (themeToggleText) themeToggleText.textContent = 'Тёмная тема';
+        } else {
+            if (themeToggleText) themeToggleText.textContent = 'Светлая тема';
+        }
+    }
+
+    const savedTheme = localStorage.getItem('selltime-theme') || 'dark';
+    applyTheme(savedTheme);
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(current === 'dark' ? 'light' : 'dark');
+        });
+    }
+});
+</script>
+
+<div id="notification-container" style="position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:380px;width:100%;"></div>
+
+<script>
+function showNotification(message, type) {
+    const container = document.getElementById('notification-container');
+    if (!container) return;
+
+    const colors = {
+        success: {
+            bg: 'rgba(34, 197, 94, 0.95)',
+            border: 'rgba(34, 197, 94, 0.3)',
+            text: '#ffffff'
+        },
+        error: {
+            bg: 'rgba(239, 68, 68, 0.95)',
+            border: 'rgba(239, 68, 68, 0.3)',
+            text: '#ffffff'
+        },
+        warning: {
+            bg: 'rgba(245, 158, 11, 0.95)',
+            border: 'rgba(245, 158, 11, 0.3)',
+            text: '#ffffff'
+        },
+        info: {
+            bg: 'rgba(59, 130, 246, 0.95)',
+            border: 'rgba(59, 130, 246, 0.3)',
+            text: '#ffffff'
+        }
+    };
+
+    const style = colors[type] || colors.info;
+
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        background: ${style.bg};
+        border: 1px solid ${style.border};
+        border-radius: 12px;
+        padding: 14px 18px;
+        color: ${style.text};
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        animation: slideIn 0.3s ease;
+        backdrop-filter: blur(10px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    `;
+
+    const textSpan = document.createElement('span');
+    textSpan.textContent = message;
+    notification.appendChild(textSpan);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.textContent = '×';
+    closeBtn.style.cssText = `
+        background: none;
+        border: none;
+        color: ${style.text};
+        font-size: 20px;
+        cursor: pointer;
+        padding: 0 4px;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+    `;
+    closeBtn.onmouseover = () => closeBtn.style.opacity = '1';
+    closeBtn.onmouseout = () => closeBtn.style.opacity = '0.7';
+    closeBtn.onclick = () => notification.remove();
+    notification.appendChild(closeBtn);
+
+    container.appendChild(notification);
+
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.style.opacity = '0';
+            notification.style.transform = 'translateX(20px)';
+            notification.style.transition = 'all 0.3s ease';
+            setTimeout(() => notification.remove(), 300);
+        }
+    }, 5000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const msg = urlParams.get('message');
+    const err = urlParams.get('error');
+
+    if (msg) {
+        showNotification(decodeURIComponent(msg), 'success');
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+    }
+    if (err) {
+        showNotification(decodeURIComponent(err), 'error');
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+    }
+});
+</script>
+
+<style>
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+</style>
+
+</body>
+</html>

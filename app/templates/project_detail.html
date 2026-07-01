@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+
+{% block page_title %}Проект: {{ project.name if project else 'Не найден' }}{% endblock %}
+
+{% block content %}
+{% if project %}
+
+<div class="page-head">
+    <div>
+        <p class="muted">{{ project.description or 'Без описания' }}</p>
+    </div>
+    <div class="chips">
+        <a class="btn btn-secondary" href="/projects">К списку проектов</a>
+        <a class="btn btn-primary" href="/projects/{{ project.id }}/export">Экспорт CSV</a>
+    </div>
+</div>
+
+<div class="grid cards-4">
+    <div class="card kpi">
+        <div class="label">Объявления</div>
+        <div class="value">{{ summary.listings_count|default(0) }}</div>
+    </div>
+    <div class="card kpi">
+        <div class="label">Прогнозы</div>
+        <div class="value">{{ summary.predictions_count|default(0) }}</div>
+    </div>
+    <div class="card kpi">
+        <div class="label">Средний срок</div>
+        <div class="value">{{ summary.average_predicted_days|default('—') }}</div>
+    </div>
+    <div class="card kpi">
+        <div class="label">Риск %</div>
+        <div class="value">{{ summary.risk_share_percent|default(0) }}%</div>
+    </div>
+</div>
+
+<div class="grid cards-3 section-gap">
+    <div class="card">
+        <h2>Распределение по скорости</h2>
+        <ul class="simple-list">
+            <li><span>Быстрые</span><strong class="text-fast">{{ summary.speed_distribution.fast|default(0) }}</strong></li>
+            <li><span>Средние</span><strong class="text-medium">{{ summary.speed_distribution.medium|default(0) }}</strong></li>
+            <li><span>Долгие</span><strong class="text-slow">{{ summary.speed_distribution.slow|default(0) }}</strong></li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>Фильтр прогнозов</h2>
+        <form method="get" action="/projects/{{ project.id }}">
+            <div class="form-group">
+                <label for="speed_filter">Класс скорости</label>
+                <select id="speed_filter" name="speed_filter" class="form-control">
+                    <option value="">Все</option>
+                    <option value="fast" {% if filters.speed_filter == 'fast' %}selected{% endif %}>Быстрые</option>
+                    <option value="medium" {% if filters.speed_filter == 'medium' %}selected{% endif %}>Средние</option>
+                    <option value="slow" {% if filters.speed_filter == 'slow' %}selected{% endif %}>Долгие</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="sort_by">Сортировка</label>
+                <select id="sort_by" name="sort_by" class="form-control">
+                    <option value="">Без сортировки</option>
+                    <option value="predicted_days_asc" {% if filters.sort_by == 'predicted_days_asc' %}selected{% endif %}>Сначала быстрые</option>
+                    <option value="predicted_days_desc" {% if filters.sort_by == 'predicted_days_desc' %}selected{% endif %}>Сначала долгие</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">Применить</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Действия</h2>
+        <form method="post" action="/projects/{{ project.id }}/predict-all">
+            <button class="btn btn-primary" type="submit" style="width:100%;">Построить прогнозы для всех</button>
+        </form>
+        <p class="muted" style="margin-top:8px;font-size:13px;">Будет создан прогноз для каждого объявления в проекте</p>
+    </div>
+</div>
+
+<div class="grid cards-2 section-gap">
+    <div class="card form-card">
+        <h2>Добавить объявление</h2>
+        <form method="post" action="/projects/{{ project.id }}/listings">
+            <div class="form-group">
+                <label for="title">Заголовок</label>
+                <input type="text" id="title" name="title" class="form-control" placeholder="Например: iPhone 13 128GB" required>
+            </div>
+            <div class="form-group">
+                <label for="parent_category_name">Родительская категория</label>
+                <input type="text" id="parent_category_name" name="parent_category_name" class="form-control" list="parent_categories_list" placeholder="Личные вещи">
+                <datalist id="parent_categories_list">
+                    {% for item in refs.parent_categories %}
+                        <option value="{{ item }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label for="category_name">Категория</label>
+                <input type="text" id="category_name" name="category_name" class="form-control" list="categories_list" placeholder="Телефоны">
+                <datalist id="categories_list">
+                    {% for item in refs.categories %}
+                        <option value="{{ item }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="region">Регион</label>
+                    <input type="text" id="region" name="region" class="form-control" list="regions_list" placeholder="Москва">
+                    <datalist id="regions_list">
+                        {% for item in refs.regions %}
+                            <option value="{{ item }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="city">Город</label>
+                    <input type="text" id="city" name="city" class="form-control" list="cities_list" placeholder="Москва">
+                    <datalist id="cities_list">
+                        {% for item in refs.cities %}
+                            <option value="{{ item }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="user_type">Тип продавца</label>
+                    <input type="text" id="user_type" name="user_type" class="form-control" list="user_types_list" placeholder="Частное лицо">
+                    <datalist id="user_types_list">
+                        {% for item in refs.user_types %}
+                            <option value="{{ item }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="price">Цена, ₽</label>
+                    <input type="number" id="price" name="price" class="form-control" step="0.01" placeholder="0" value="0">
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Сохранить объявление</button>
+        </form>
+    </div>
+
+    <div class="card form-card">
+        <h2>Импорт CSV</h2>
+        <p class="muted">Загрузите CSV-файл с объявлениями для массового добавления.</p>
+        <form method="post" action="/projects/{{ project.id }}/import" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="csv-file">CSV файл</label>
+                <input type="file" id="csv-file" name="file" class="form-control" accept=".csv">
+            </div>
+            <button class="btn btn-primary" type="submit">Импортировать объявления</button>
+        </form>
+    </div>
+</div>
+
+<div class="card section-gap">
+    <h2>Объявления проекта</h2>
+    {% if listings and listings|length > 0 %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Заголовок</th>
+                    <th>Цена</th>
+                    <th>Категория</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in listings %}
+                <tr>
+                    <td>{{ row.id }}</td>
+                    <td>{{ row.title or 'Без названия' }}</td>
+                    <td>{{ row.price or 0 }} ₽</td>
+                    <td>{{ row.category_name or '—' }}</td>
+                    <td>
+                        <form method="post" action="/projects/{{ project.id }}/listings/{{ row.id }}/predict">
+                            <button class="btn btn-primary btn-sm" type="submit">Прогноз</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-title">Нет объявлений</div>
+        <div class="empty-text">Добавьте объявление или импортируйте CSV.</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card section-gap">
+    <h2>Прогнозы проекта</h2>
+    {% if predictions and predictions|length > 0 %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Объявление</th>
+                    <th>Заголовок</th>
+                    <th>Цена</th>
+                    <th>Дни</th>
+                    <th>Класс</th>
+                    <th>Дата</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in predictions %}
+                <tr>
+                    <td>{{ row.id }}</td>
+                    <td>#{{ row.listing_id }}</td>
+                    <td>{{ row.title or 'Без названия' }}</td>
+                    <td>{{ row.price or 0 }} ₽</td>
+                    <td>{{ row.predicted_days or '—' }}</td>
+                    <td>
+                        <span class="speed-tag {{ row.speed_class }}">
+                            {{ row.speed_class or '—' }}
+                        </span>
+                    </td>
+                    <td>{{ row.created_at }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-title">Нет прогнозов</div>
+        <div class="empty-text">Постройте прогнозы для объявлений проекта.</div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.form-group label {
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.4);
+    color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+}
+
+.form-control::placeholder {
+    color: #64748b;
+}
+
+.btn-sm {
+    padding: 4px 14px;
+    font-size: 12px;
+}
+
+.text-fast {
+    color: #86efac;
+}
+
+.text-medium {
+    color: #93c5fd;
+}
+
+.text-slow {
+    color: #fca5a5;
+}
+
+.speed-tag {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.speed-tag.fast {
+    background: rgba(34, 197, 94, 0.12);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.speed-tag.medium {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.speed-tag.slow {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.section-gap {
+    margin-top: 18px;
+}
+
+/* Light theme */
+html[data-theme="light"] .form-group label {
+    color: #334155;
+}
+
+html[data-theme="light"] .form-control {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #d9e2ef;
+}
+
+html[data-theme="light"] .text-fast {
+    color: #166534;
+}
+
+html[data-theme="light"] .text-medium {
+    color: #1e40af;
+}
+
+html[data-theme="light"] .text-slow {
+    color: #991b1b;
+}
+
+html[data-theme="light"] .speed-tag.fast {
+    color: #166534;
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.15);
+}
+
+html[data-theme="light"] .speed-tag.medium {
+    color: #1e40af;
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.15);
+}
+
+html[data-theme="light"] .speed-tag.slow {
+    color: #991b1b;
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.15);
+}
+
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .grid.cards-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grid.cards-3 {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+{% else %}
+
+<div class="empty-state">
+    <div class="empty-title">Проект не найден</div>
+    <div class="empty-text">Проект с указанным ID не существует или был удален.</div>
+    <a href="/projects" class="btn btn-primary">Вернуться к списку проектов</a>
+</div>
+
+{% endif %}
+{% endblock %}

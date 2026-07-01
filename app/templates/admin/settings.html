@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block page_title %}Настройки системы{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="muted">Управление конфигурацией и состоянием приложения</p>
+    </div>
+</div>
+
+<div class="grid cards-2 section-gap">
+    <div class="card">
+        <h2>Информация о системе</h2>
+        <ul class="simple-list">
+            <li><span>Версия приложения</span><strong>{{ app_version }}</strong></li>
+            <li><span>Режим работы</span><strong>{{ environment }}</strong></li>
+            <li><span>База данных</span><strong>{{ db_status }}</strong></li>
+            <li><span>Датасет</span><strong>{{ dataset_status }}</strong></li>
+            <li><span>Модель</span><strong>{{ model_status }}</strong></li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>Статистика</h2>
+        <ul class="simple-list">
+            <li><span>Пользователей</span><strong>{{ users_count }}</strong></li>
+            <li><span>Прогнозов</span><strong>{{ predictions_count }}</strong></li>
+            <li><span>Проектов</span><strong>{{ projects_count }}</strong></li>
+            <li><span>Batch-заданий</span><strong>{{ batch_jobs_count }}</strong></li>
+        </ul>
+    </div>
+</div>
+
+<div class="card section-gap">
+    <h2>Параметры модели</h2>
+    <ul class="simple-list">
+        <li><span>Модель обучена</span><strong>{{ model_trained }}</strong></li>
+        {% if model_metrics %}
+        <li><span>MAE</span><strong>{{ model_metrics.mae }}</strong></li>
+        <li><span>RMSE</span><strong>{{ model_metrics.rmse }}</strong></li>
+        <li><span>R2</span><strong>{{ model_metrics.r2 }}</strong></li>
+        {% endif %}
+        <li><span>Дата обучения</span><strong>{{ model_trained_at or "Не обучена" }}</strong></li>
+    </ul>
+</div>
+
+<div class="grid cards-2 section-gap">
+    <div class="card">
+        <h2>Действия</h2>
+        <div class="action-group">
+            <form method="post" action="/api/training/run">
+                <button type="submit" class="btn-settings btn-settings-primary">Обучить модель</button>
+            </form>
+            <form method="post" action="/admin/settings/clear-cache">
+                <button type="submit" class="btn-settings btn-settings-secondary">Очистить кэш</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Опасные операции</h2>
+        <div class="action-group">
+            <form method="post" action="/admin/settings/clear-history" onsubmit="return confirm('Очистить всю историю прогнозов? Это действие необратимо!');">
+                <button type="submit" class="btn-settings btn-settings-danger">Очистить историю</button>
+            </form>
+            <form method="post" action="/admin/settings/clear-database" onsubmit="return confirm('Очистить все данные? Это действие необратимо!');">
+                <button type="submit" class="btn-settings btn-settings-danger">Сброс БД</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.action-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn-settings {
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.16s ease;
+    width: 100%;
+}
+
+.btn-settings:hover {
+    transform: translateY(-1px);
+}
+
+.btn-settings-primary {
+    background: #3b82f6;
+    color: white;
+}
+
+.btn-settings-primary:hover {
+    background: #2563eb;
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.btn-settings-secondary {
+    background: rgba(96, 165, 250, 0.16);
+    color: #bfdbfe;
+    border: 1px solid rgba(147, 197, 253, 0.25);
+}
+
+.btn-settings-secondary:hover {
+    background: rgba(96, 165, 250, 0.25);
+}
+
+.btn-settings-danger {
+    background: rgba(239, 68, 68, 0.14);
+    color: #fecaca;
+    border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+.btn-settings-danger:hover {
+    background: rgba(239, 68, 68, 0.25);
+}
+
+html[data-theme="light"] .btn-settings-primary {
+    background: #2563eb;
+    color: white;
+}
+
+html[data-theme="light"] .btn-settings-primary:hover {
+    background: #1d4ed8;
+}
+
+html[data-theme="light"] .btn-settings-secondary {
+    background: rgba(37, 99, 235, 0.08);
+    color: #2563eb;
+    border: 1px solid rgba(37, 99, 235, 0.15);
+}
+
+html[data-theme="light"] .btn-settings-secondary:hover {
+    background: rgba(37, 99, 235, 0.15);
+}
+
+html[data-theme="light"] .btn-settings-danger {
+    background: rgba(220, 38, 38, 0.08);
+    color: #991b1b;
+    border: 1px solid rgba(220, 38, 38, 0.15);
+}
+
+html[data-theme="light"] .btn-settings-danger:hover {
+    background: rgba(220, 38, 38, 0.15);
+}
+</style>
+{% endblock %}

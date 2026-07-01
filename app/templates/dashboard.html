@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+
+{% block page_title %}Главная{% endblock %}
+
+{% block content %}
+<div class="dashboard-v2">
+    <section class="dv2-hero">
+        <div>
+            <h1>Добро пожаловать{% if user %}, {{ user.full_name or user.username }}{% endif %}!</h1>
+            <p>Система прогнозирования времени продажи товаров на основе машинного обучения.</p>
+        </div>
+    </section>
+
+    <section class="dv2-stats">
+        <div class="dv2-stat">
+            <span>Статус модели</span>
+            <strong class="{% if model_status.model_ready %}text-success{% else %}text-muted{% endif %}">
+                {% if model_status.model_ready %}
+                Готова
+                {% else %}
+                Не обучена
+                {% endif %}
+            </strong>
+            {% if model_status.trained_at %}
+            <small>{{ model_status.trained_at|truncate(16, True, '') }}</small>
+            {% endif %}
+        </div>
+        <div class="dv2-stat">
+            <span>Всего прогнозов</span>
+            <strong>{{ dashboard.history_count|default(0) }}</strong>
+            <small>за все время</small>
+        </div>
+        <div class="dv2-stat">
+            <span>Средний срок продажи</span>
+            <strong>{{ dashboard.average_predicted_days|default("—") }}</strong>
+            <small>дней</small>
+        </div>
+        <div class="dv2-stat">
+            <span>Датасет</span>
+            <strong class="{% if dataset_ready %}text-success{% else %}text-muted{% endif %}">
+                {% if dataset_ready %}
+                Загружен
+                {% else %}
+                Отсутствует
+                {% endif %}
+            </strong>
+            <small>для обучения</small>
+        </div>
+    </section>
+
+    <div class="dv2-grid">
+        <div class="dv2-card">
+            <div class="dv2-card-header">
+                <span class="dv2-card-icon">D</span>
+                <h2>Распределение прогнозов</h2>
+            </div>
+            {% if dashboard.history_count > 0 %}
+            {% set fast = dashboard.speed_class_distribution.fast|default(0) %}
+            {% set medium = dashboard.speed_class_distribution.medium|default(0) %}
+            {% set slow = dashboard.speed_class_distribution.slow|default(0) %}
+            {% set total = fast + medium + slow %}
+            <div class="dv2-donut">
+                <div class="dv2-donut-ring">
+                    <svg viewBox="0 0 120 120" width="140" height="140">
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="16"/>
+                        {% if total > 0 %}
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#22c55e" stroke-width="16"
+                            stroke-dasharray="{{ (fast / total * 100 * 3.1416 * 96 / 100)|default(0) }} {{ (3.1416 * 96 - fast / total * 100 * 3.1416 * 96 / 100)|default(0) }}"
+                            stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#3b82f6" stroke-width="16"
+                            stroke-dasharray="{{ (medium / total * 100 * 3.1416 * 96 / 100)|default(0) }} {{ (3.1416 * 96 - medium / total * 100 * 3.1416 * 96 / 100)|default(0) }}"
+                            stroke-dashoffset="{{ -(fast / total * 100 * 3.1416 * 96 / 100)|default(0) }}" transform="rotate(-90 60 60)"/>
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="#ef4444" stroke-width="16"
+                            stroke-dasharray="{{ (slow / total * 100 * 3.1416 * 96 / 100)|default(0) }} {{ (3.1416 * 96 - slow / total * 100 * 3.1416 * 96 / 100)|default(0) }}"
+                            stroke-dashoffset="{{ -((fast + medium) / total * 100 * 3.1416 * 96 / 100)|default(0) }}" transform="rotate(-90 60 60)"/>
+                        {% endif %}
+                        <text x="60" y="60" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="20" font-weight="900">{{ total }}</text>
+                    </svg>
+                </div>
+                <div class="dv2-donut-labels">
+                    <div class="dv2-donut-label">
+                        <span class="dv2-dot fast"></span>
+                        <span class="dv2-label-text">Быстрые</span>
+                        <span class="dv2-label-count">{{ fast }}</span>
+                    </div>
+                    <div class="dv2-donut-label">
+                        <span class="dv2-dot medium"></span>
+                        <span class="dv2-label-text">Средние</span>
+                        <span class="dv2-label-count">{{ medium }}</span>
+                    </div>
+                    <div class="dv2-donut-label">
+                        <span class="dv2-dot slow"></span>
+                        <span class="dv2-label-text">Долгие</span>
+                        <span class="dv2-label-count">{{ slow }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="dv2-insight">
+                <strong>Инсайт:</strong>
+                {% if fast > slow %}
+                Большинство прогнозов показывают быструю продажу — это хороший знак.
+                {% elif slow > fast %}
+                Много прогнозов с долгим сроком продажи. Рекомендуем проверить цены и качество карточек.
+                {% else %}
+                Прогнозы распределены равномерно. Анализируйте каждую категорию отдельно.
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="dv2-empty">
+                <p>Нет прогнозов для анализа</p>
+                <a href="/predict" class="dv2-btn dv2-btn-primary" style="margin-top:8px;">Создать первый прогноз</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="dv2-card">
+            <div class="dv2-card-header">
+                <span class="dv2-card-icon">C</span>
+                <h2>Топ категории</h2>
+            </div>
+            {% if dashboard.top_categories %}
+            {% set categories_list = dashboard.top_categories.items()|list %}
+            <div class="dv2-categories">
+                {% for name, count in categories_list[:5] %}
+                <div class="dv2-category">
+                    <span class="dv2-category-name">{{ name }}</span>
+                    <span class="dv2-category-count">{{ count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="dv2-empty">
+                <p>Нет данных по категориям</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="dv2-grid">
+        <div class="dv2-card">
+            <div class="dv2-card-header">
+                <span class="dv2-card-icon">N</span>
+                <h2>Быстрые действия</h2>
+            </div>
+            <div class="dv2-actions-grid">
+                <a href="/predict" class="dv2-action-item">
+                    <span class="dv2-action-icon">P</span>
+                    <div>
+                        <strong>Одиночный прогноз</strong>
+                        <p>Рассчитать срок продажи для одного товара</p>
+                    </div>
+                </a>
+                <a href="/scenario" class="dv2-action-item">
+                    <span class="dv2-action-icon">S</span>
+                    <div>
+                        <strong>Сценарии цены</strong>
+                        <p>Сравнить прогнозы при разных ценах</p>
+                    </div>
+                </a>
+                <a href="/batch" class="dv2-action-item">
+                    <span class="dv2-action-icon">B</span>
+                    <div>
+                        <strong>Пакетный CSV</strong>
+                        <p>Загрузить файл с несколькими товарами</p>
+                    </div>
+                </a>
+                <a href="/history" class="dv2-action-item">
+                    <span class="dv2-action-icon">H</span>
+                    <div>
+                        <strong>История прогнозов</strong>
+                        <p>Просмотреть все сохраненные прогнозы</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="dv2-card">
+            <div class="dv2-card-header">
+                <span class="dv2-card-icon">I</span>
+                <h2>О системе</h2>
+            </div>
+            <ul class="dv2-info-list">
+                <li>
+                    <span>Версия</span>
+                    <strong>v{{ version }}</strong>
+                </li>
+                <li>
+                    <span>Модель</span>
+                    <strong>CatBoost + HistGradientBoosting</strong>
+                </li>
+                <li>
+                    <span>Признаков</span>
+                    <strong>70+</strong>
+                </li>
+                <li>
+                    <span>Статус</span>
+                    <strong class="{% if model_status.model_ready %}text-success{% else %}text-muted{% endif %}">
+                        {% if model_status.model_ready %}Активна{% else %}Ожидает обучения{% endif %}
+                    </strong>
+                </li>
+            </ul>
+            <div style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(15,23,42,0.3);">
+                <span style="color:#94a3b8;font-size:12px;">Для обучения модели необходим загруженный датасет</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.dashboard-v2 {
+    max-width: 1380px;
+    margin: 0 auto;
+    color: #f8fafc;
+}
+.dashboard-v2 * {
+    box-sizing: border-box;
+}
+.dv2-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+    padding: 24px;
+    border-radius: 22px;
+    background: rgba(30, 41, 59, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+}
+.dv2-eyebrow {
+    color: #60a5fa;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+}
+.dv2-hero h1 {
+    margin: 0 0 8px;
+    font-size: 34px;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+}
+.dv2-hero p {
+    max-width: 780px;
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 15px;
+    line-height: 1.55;
+}
+.dv2-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.dv2-btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.16s ease;
+    white-space: nowrap;
+    text-decoration: none;
+    display: inline-block;
+}
+.dv2-btn:hover {
+    transform: translateY(-1px);
+}
+.dv2-btn-primary {
+    background: #3b82f6;
+    color: white;
+}
+.dv2-btn-soft {
+    background: rgba(96, 165, 250, 0.16);
+    color: #bfdbfe;
+    border: 1px solid rgba(147, 197, 253, 0.25);
+}
+.dv2-btn-light {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e5e7eb;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.dv2-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.dv2-stat {
+    padding: 18px;
+    border-radius: 20px;
+    background: rgba(30, 41, 59, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.dv2-stat span {
+    display: block;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+}
+.dv2-stat strong {
+    display: block;
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.05em;
+}
+.dv2-stat small {
+    display: block;
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 4px;
+}
+.text-success {
+    color: #86efac;
+}
+.text-muted {
+    color: #94a3b8;
+}
+.dv2-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+}
+.dv2-card {
+    border-radius: 22px;
+    background: rgba(30, 41, 59, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.20);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+    padding: 22px;
+}
+.dv2-card-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.dv2-card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+    font-weight: 900;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.dv2-card h2 {
+    margin: 0;
+    font-size: 18px;
+}
+.dv2-donut {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 8px 0 12px;
+    justify-content: center;
+}
+.dv2-donut-ring {
+    flex-shrink: 0;
+}
+.dv2-donut-ring svg {
+    display: block;
+}
+.dv2-donut-labels {
+    display: grid;
+    gap: 8px;
+}
+.dv2-donut-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+.dv2-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.dv2-dot.fast {
+    background: #22c55e;
+}
+.dv2-dot.medium {
+    background: #3b82f6;
+}
+.dv2-dot.slow {
+    background: #ef4444;
+}
+.dv2-label-text {
+    color: #cbd5e1;
+    flex: 1;
+}
+.dv2-label-count {
+    font-weight: 900;
+    color: #f8fafc;
+}
+.dv2-insight {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.3);
+    font-size: 13px;
+    line-height: 1.5;
+    color: #cbd5e1;
+}
+.dv2-insight strong {
+    color: #e2e8f0;
+}
+.dv2-empty {
+    text-align: center;
+    padding: 24px;
+    color: #94a3b8;
+}
+.dv2-empty p {
+    margin: 0;
+}
+.dv2-categories {
+    display: grid;
+    gap: 8px;
+}
+.dv2-category {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.3);
+}
+.dv2-category-name {
+    color: #e2e8f0;
+    font-size: 14px;
+}
+.dv2-category-count {
+    color: #94a3b8;
+    font-size: 14px;
+    font-weight: 700;
+}
+.dv2-actions-grid {
+    display: grid;
+    gap: 10px;
+}
+.dv2-action-item {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.3);
+    text-decoration: none;
+    color: inherit;
+    transition: 0.16s ease;
+    cursor: pointer;
+}
+.dv2-action-item:hover {
+    background: rgba(59, 130, 246, 0.1);
+    transform: translateX(2px);
+}
+.dv2-action-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+    font-weight: 900;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+.dv2-action-item strong {
+    display: block;
+    font-size: 14px;
+}
+.dv2-action-item p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #94a3b8;
+}
+.dv2-info-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.dv2-info-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+.dv2-info-list li:last-child {
+    border-bottom: 0;
+}
+.dv2-info-list li span {
+    color: #94a3b8;
+    font-size: 14px;
+}
+.dv2-info-list li strong {
+    font-size: 14px;
+}
+html[data-theme="light"] .dashboard-v2 {
+    color: #0f172a;
+}
+html[data-theme="light"] .dv2-hero,
+html[data-theme="light"] .dv2-stat,
+html[data-theme="light"] .dv2-card {
+    background: #ffffff !important;
+    border-color: #d9e2ef !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08) !important;
+}
+html[data-theme="light"] .dv2-hero p,
+html[data-theme="light"] .dv2-stat span,
+html[data-theme="light"] .dv2-action-item p,
+html[data-theme="light"] .dv2-info-list li span {
+    color: #64748b !important;
+}
+html[data-theme="light"] .dv2-eyebrow {
+    color: #2563eb !important;
+}
+html[data-theme="light"] .dv2-stat strong {
+    color: #0f172a !important;
+}
+html[data-theme="light"] .dv2-card-icon {
+    background: rgba(59, 130, 246, 0.08);
+    color: #2563eb;
+}
+html[data-theme="light"] .dv2-action-item {
+    background: #f8fafc;
+}
+html[data-theme="light"] .dv2-action-item:hover {
+    background: #eff6ff;
+}
+html[data-theme="light"] .dv2-action-icon {
+    background: rgba(59, 130, 246, 0.08);
+    color: #2563eb;
+}
+html[data-theme="light"] .dv2-category {
+    background: #f8fafc;
+}
+html[data-theme="light"] .dv2-category-name {
+    color: #0f172a;
+}
+html[data-theme="light"] .dv2-info-list li {
+    border-color: #e8edf5;
+}
+html[data-theme="light"] .dv2-insight {
+    background: #f8fafc;
+}
+html[data-theme="light"] .dv2-insight strong {
+    color: #0f172a;
+}
+html[data-theme="light"] .dv2-donut-ring svg text {
+    fill: #0f172a;
+}
+html[data-theme="light"] .dv2-label-text {
+    color: #475569;
+}
+html[data-theme="light"] .dv2-label-count {
+    color: #0f172a;
+}
+html[data-theme="light"] .dv2-dot.fast {
+    background: #16a34a;
+}
+html[data-theme="light"] .dv2-dot.medium {
+    background: #2563eb;
+}
+html[data-theme="light"] .dv2-dot.slow {
+    background: #dc2626;
+}
+@media (max-width: 980px) {
+    .dv2-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 780px) {
+    .dv2-hero {
+        flex-direction: column;
+    }
+    .dv2-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 480px) {
+    .dv2-stats {
+        grid-template-columns: 1fr;
+    }
+    .dv2-actions {
+        width: 100%;
+    }
+    .dv2-actions a {
+        flex: 1;
+        text-align: center;
+    }
+    .dv2-donut {
+        flex-direction: column;
+        align-items: center;
+    }
+}
+</style>
+{% endblock %}
